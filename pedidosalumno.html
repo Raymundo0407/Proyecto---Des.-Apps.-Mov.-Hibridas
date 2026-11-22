@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0">
+
+    <title>Mis Pedidos</title>
+
+    <link
+    rel="stylesheet"
+    href="./estilos/pedidos.css">
+
+</head>
+
+<body>
+
+    <!-- =========================================
+         NAVBAR
+    ========================================== -->
+
+    <nav class="navbar">
+
+        <div class="navbar-left">
+
+            <h1 class="logo-title">
+
+                Hambreados
+
+            </h1>
+
+        </div>
+
+        <div class="navbar-buttons">
+
+            <button
+            class="back-btn"
+            onclick="goBack()">
+
+                Volver
+
+            </button>
+
+        </div>
+
+    </nav>
+
+    <!-- =========================================
+         SECTION PEDIDOS
+    ========================================== -->
+
+    <section class="orders-section">
+
+        <!-- =========================================
+             TITULO
+        ========================================== -->
+
+        <div class="title-container">
+
+            <h2 class="section-title">
+
+                Mis pedidos
+
+            </h2>
+
+        </div>
+
+        <!-- =========================================
+             FILTROS
+        ========================================== -->
+
+        <div class="status-filters">
+
+            <!-- TODOS -->
+
+            <button
+            class="filter-btn active-filter"
+            onclick="filtrarPedidos('todos', event)">
+
+                Todos
+
+            </button>
+
+            <!-- LISTOS -->
+
+            <button
+            class="filter-btn"
+            onclick="filtrarPedidos('listo', event)">
+
+                Listos
+
+            </button>
+
+            <!-- PENDIENTES -->
+
+            <button
+            class="filter-btn"
+            onclick="filtrarPedidos('pendiente', event)">
+
+                Pendientes
+
+            </button>
+
+            <!-- COMPLETADOS -->
+
+            <button
+            class="filter-btn"
+            onclick="filtrarPedidos('completado', event)">
+
+                Completados
+
+            </button>
+
+            <!-- CANCELADOS -->
+
+            <button
+            class="filter-btn"
+            onclick="filtrarPedidos('cancelado', event)">
+
+                Cancelados
+
+            </button>
+
+        </div>
+
+        <!-- =========================================
+             GRID PEDIDOS
+        ========================================== -->
+
+        <div
+        class="orders-grid"
+        id="ordersGrid">
+
+        </div>
+
+    </section>
+
+    <!-- =========================================
+         SCRIPT FILTROS
+    ========================================== -->
+
+    <script>
+
+        function filtrarPedidos(
+            estado,
+            event
+        ){
+
+            /* BOTONES */
+
+            const botones =
+            document.querySelectorAll(
+                ".filter-btn"
+            );
+
+            botones.forEach(btn=>{
+
+                btn.classList.remove(
+                    "active-filter"
+                );
+
+            });
+
+            event.target.classList.add(
+                "active-filter"
+            );
+
+            /* CARDS */
+
+            const cards =
+            document.querySelectorAll(
+                ".order-card"
+            );
+
+            cards.forEach(card=>{
+
+                const estadoPedido =
+                card.getAttribute(
+                    "data-estado"
+                );
+
+                /* TODOS */
+
+                if(
+                    estado==="todos"
+                ){
+
+                    card.style.display=
+                    "block";
+
+                    return;
+
+                }
+
+                /* FILTRAR */
+
+                if(
+                    estadoPedido===estado
+                ){
+
+                    card.style.display=
+                    "block";
+
+                }else{
+
+                    card.style.display=
+                    "none";
+
+                }
+
+            });
+
+        }
+
+        /* =========================================
+           VOLVER
+        ========================================== */
+
+        function goBack(){
+
+            window.location.href =
+            "interfazalumno.html";
+
+        }
+
+    </script>
+
+    <!-- =========================================
+         JS PRINCIPAL
+    ========================================== -->
+
+    <script src="./js/pedidos_alumno.js"></script>
+
+</body>
+
+</html>

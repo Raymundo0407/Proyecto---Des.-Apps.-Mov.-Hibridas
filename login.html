@@ -1,0 +1,145 @@
+<!-- login.html -->
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta 
+    name="viewport" 
+    content="width=device-width, initial-scale=1.0">
+
+    <title>Hambreados</title>
+
+    <link 
+    rel="stylesheet" 
+    href="./estilos/login.css">
+
+    <link 
+    rel="preconnect" 
+    href="https://fonts.googleapis.com">
+
+    <link 
+    rel="preconnect" 
+    href="https://fonts.gstatic.com" 
+    crossorigin>
+
+    <link 
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" 
+    rel="stylesheet">
+
+    <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    />
+
+</head>
+
+<body>
+
+<div class="main-wrapper">
+
+<div class="login-container">
+
+    <div class="top-container">
+
+        <div class="logo-circle">
+
+            <img 
+            src="./assets/icons/logo.png" 
+            alt="Logo">
+
+        </div>
+
+    </div>
+
+    <div class="content">
+
+        <div class="buttons-container">
+
+            <button 
+            type="button"
+            class="role-btn active"
+            onclick="selectRole('cafeteria')">
+
+                <i class="fa-solid fa-store"></i>
+
+                <span>
+                    ACCESO CAFETERÍA
+                </span>
+
+            </button>
+
+            <button 
+            type="button"
+            class="role-btn"
+            onclick="selectRole('alumno')">
+
+                <i class="fa-solid fa-user-graduate"></i>
+
+                <span>
+                    ACCESO ALUMNO
+                </span>
+
+            </button>
+
+        </div>
+
+        <form 
+        class="login-card" 
+        id="loginForm">
+
+            <input 
+            type="text"
+            id="userInput"
+            placeholder="Correo institucional"
+            required
+            >
+
+            <input 
+            type="password"
+            id="userPasswordInput"
+            placeholder="Contraseña"
+            required
+            >
+
+            <button 
+            type="submit"
+            class="login-btn">
+
+                Iniciar Sesión
+
+            </button>
+
+            <p class="register-text">
+
+                ¿No tienes cuenta?
+
+                <span onclick="goToRegister()">
+                    Crear cuenta
+                </span>
+
+            </p>
+
+        </form>
+
+        <div class="bottom-image">
+
+            <img 
+            src="./assets/icons/estudiantes.png" 
+            alt="Students">
+
+        </div>
+
+    </div>
+
+</div>
+
+</div>
+
+<script src="./js/login.js"></script>
+
+</body>
+</html>

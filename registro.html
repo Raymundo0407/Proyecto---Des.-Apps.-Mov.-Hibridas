@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0">
+
+    <title>Registro</title>
+
+    <link
+    rel="stylesheet"
+    href="./estilos/registro.css">
+
+    <link
+    rel="preconnect"
+    href="https://fonts.googleapis.com">
+
+    <link
+    rel="preconnect"
+    href="https://fonts.gstatic.com"
+    crossorigin>
+
+    <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+
+    <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    />
+
+</head>
+
+<body>
+
+<div class="register-container">
+
+    <form class="register-card" id="registerForm">
+
+        <h1>Crear cuenta</h1>
+
+        <!-- ROLES -->
+
+        <div class="role-selector">
+
+            <button
+            type="button"
+            class="role-btn active"
+            id="studentBtn">
+
+                <i class="fa-solid fa-user-graduate"></i>
+
+                Alumno
+
+            </button>
+
+            <button
+            type="button"
+            class="role-btn"
+            id="cafeteriaBtn">
+
+                <i class="fa-solid fa-store"></i>
+
+                Cafetería
+
+            </button>
+
+        </div>
+
+        <!-- NOMBRE -->
+
+        <input
+        type="text"
+        id="fullNameInput"
+        placeholder="Nombre completo"
+        required>
+
+        <!-- INPUT DINAMICO -->
+
+        <input
+        type="text"
+        id="dynamicInput"
+        placeholder="Número de control"
+        required>
+
+        <!-- UNIVERSIDAD -->
+
+        <input
+        type="text"
+        id="universityInput"
+        list="universidades"
+        placeholder="Selecciona tu universidad"
+        required>
+
+        <datalist id="universidades">
+
+            <option value="Instituto Tecnológico de Cancún">
+            <option value="Universidad del Caribe">
+            <option value="Universidad Anáhuac Cancún">
+            <option value="Universidad Tecnológica de Cancún">
+            <option value="Universidad La Salle Cancún">
+            <option value="UNAM">
+            <option value="IPN">
+            <option value="UADY">
+
+        </datalist>
+
+        <!-- ACTIVACION -->
+
+        <input
+        type="text"
+        id="activationInput"
+        placeholder="Número de activación">
+
+        <!-- PASSWORD -->
+
+        <input
+        type="password"
+        id="passwordInput"
+        placeholder="Contraseña"
+        required>
+
+        <!-- BOTON -->
+
+        <button type="submit">
+
+            Registrarse
+
+        </button>
+
+        <!-- LOGIN -->
+
+        <p class="login-text">
+
+            ¿Ya tienes cuenta?
+
+            <span onclick="window.location.href='login.html'">
+
+                Iniciar sesión
+
+            </span>
+
+        </p>
+
+    </form>
+
+</div>
+
+<script src="./js/registro.js"></script>
+
+</body>
+</html>

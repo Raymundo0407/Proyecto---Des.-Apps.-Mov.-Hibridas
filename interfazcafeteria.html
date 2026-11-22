@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Cafetería</title>
+
+    <link
+    rel="stylesheet"
+    href="./estilos/cafeteria.css"
+    >
+
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+
+<nav class="navbar">
+
+    <h1 class="logo-title">
+
+        🍔 Hambrea2
+
+    </h1>
+
+    <div class="navbar-buttons">
+
+        <!-- BOTON ESTADO -->
+
+        <button
+        id="statusButton"
+        class="closed-status"
+        onclick="toggleCafeteriaStatus()"
+        >
+
+            🔒 Tienda Cerrada
+
+        </button>
+
+        <!-- USUARIO -->
+
+        <button>
+
+            👤
+
+            <span id="userName">
+
+            </span>
+
+        </button>
+
+        <!-- SALIR -->
+
+        <button onclick="logoutUser()">
+
+            ↪ Salir
+
+        </button>
+
+    </div>
+
+</nav>
+
+<!-- HERO -->
+
+<section class="hero-section">
+
+    <div class="hero-content">
+
+        <h1>
+
+            ¿Ya pensaste qué vender?
+
+        </h1>
+
+        <p>
+
+            Publica productos que quieras vender
+
+        </p>
+
+    </div>
+
+</section>
+
+<!-- DASHBOARD -->
+
+<section class="dashboard-section">
+
+    <h2>
+
+        ¿Qué desea hacer?
+
+    </h2>
+
+    <div class="dashboard-grid">
+
+        <!-- AÑADIR -->
+
+        <div
+        class="dashboard-card"
+        onclick="mostrarFormulario()"
+        >
+
+            <div
+            class="dashboard-icon green-icon"
+            >
+
+                ➕
+
+            </div>
+
+            <h3>
+
+                Añadir producto
+
+            </h3>
+
+        </div>
+
+        <!-- PEDIDOS -->
+
+        <div
+        class="dashboard-card"
+        onclick="window.location.href='pedidoscafeteria.html'"
+        >
+
+            <div
+            class="dashboard-icon blue-icon"
+            >
+
+                🛒
+
+            </div>
+
+            <h3>
+
+                Pedidos
+
+            </h3>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- FORMULARIO -->
+
+<section
+class="form-section"
+id="formSection"
+>
+
+    <h2 class="section-title">
+
+        Publicar producto
+
+    </h2>
+
+    <form id="productForm">
+
+        <input
+        type="text"
+        id="nombreProducto"
+        placeholder="Nombre producto"
+        required
+        >
+
+        <textarea
+        id="descripcionProducto"
+        placeholder="Descripción"
+        required
+        ></textarea>
+
+        <input
+        type="number"
+        id="precioProducto"
+        placeholder="Precio"
+        required
+        >
+
+        <select
+        id="categoriaProducto"
+        >
+
+            <option value="Alimento">
+
+                🍔 Alimento
+
+            </option>
+
+            <option value="Bebida">
+
+                🥤 Bebida
+
+            </option>
+
+            <option value="Botana">
+
+                🍟 Botana
+
+            </option>
+
+        </select>
+
+        <!-- FOTO -->
+
+        <input
+        type="file"
+        id="imagenProducto"
+        accept="image/*"
+        required
+        >
+
+        <button type="submit">
+
+            Publicar producto
+
+        </button>
+
+    </form>
+
+</section>
+
+<!-- PRODUCTOS -->
+
+<section class="products-section">
+
+    <h2 class="section-title">
+
+        Productos publicados
+
+    </h2>
+
+    <div
+    class="products-grid"
+    id="productsGrid"
+    >
+
+    </div>
+
+</section>
+
+<script src="./js/cafeteria.js"></script>
+
+</body>
+</html>

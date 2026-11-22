@@ -1,0 +1,954 @@
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+
+    background:#f5f0e8;
+
+    overflow-x:hidden;
+
+    color:#222;
+
+}
+
+/* =========================================
+   NAVBAR
+========================================= */
+
+.navbar{
+
+    background:white;
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    padding:20px 5%;
+
+    box-shadow:0 2px 10px rgba(0,0,0,.08);
+
+    position:sticky;
+
+    top:0;
+
+    z-index:1000;
+
+}
+
+/* =========================================
+   LOGO
+========================================= */
+
+.logo-title{
+
+    color:#ff7b00;
+
+    font-size:40px;
+
+    font-weight:900;
+
+    letter-spacing:-1px;
+
+}
+
+/* =========================================
+   BOTON VOLVER
+========================================= */
+
+.back-btn{
+
+    border:none;
+
+    background:#ff7b00;
+
+    color:white;
+
+    padding:14px 26px;
+
+    border-radius:14px;
+
+    cursor:pointer;
+
+    font-size:16px;
+
+    font-weight:bold;
+
+    transition:.3s;
+
+}
+
+.back-btn:hover{
+
+    background:#e86f00;
+
+    transform:translateY(-2px);
+
+}
+
+/* =========================================
+   SECTION
+========================================= */
+
+.orders-section{
+
+    padding:60px 5%;
+
+}
+
+/* =========================================
+   TITULO
+========================================= */
+
+.title-container{
+
+    text-align:center;
+
+    margin-bottom:40px;
+
+}
+
+.section-title{
+
+    font-size:72px;
+
+    font-weight:900;
+
+    color:#111;
+
+    line-height:1;
+
+    letter-spacing:-2px;
+
+}
+
+/* =========================================
+   FILTROS
+========================================= */
+
+.status-filters{
+
+    display:flex;
+
+    justify-content:center;
+
+    flex-wrap:wrap;
+
+    gap:15px;
+
+    margin-bottom:50px;
+
+}
+
+/* =========================================
+   BOTONES FILTRO
+========================================= */
+
+.filter-btn{
+
+    border:none;
+
+    background:white;
+
+    color:#333;
+
+    padding:15px 28px;
+
+    border-radius:16px;
+
+    cursor:pointer;
+
+    font-size:15px;
+
+    font-weight:700;
+
+    transition:.3s;
+
+    box-shadow:
+    0 3px 10px
+    rgba(0,0,0,.08);
+
+}
+
+.filter-btn:hover{
+
+    transform:translateY(-2px);
+
+}
+
+/* =========================================
+   ACTIVO
+========================================= */
+
+.active-filter{
+
+    background:#ff7b00 !important;
+
+    color:white !important;
+
+}
+
+/* =========================================
+   GRID
+========================================= */
+
+.orders-grid{
+
+    display:grid;
+
+    grid-template-columns:
+    repeat(
+        auto-fit,
+        minmax(420px,420px)
+    );
+
+    justify-content:center;
+
+    gap:30px;
+
+}
+
+/* =========================================
+   CARD
+========================================= */
+
+.order-card{
+
+    background:white;
+
+    border-radius:28px;
+
+    padding:25px;
+
+    box-shadow:
+    0 5px 20px
+    rgba(0,0,0,.08);
+
+    transition:.3s;
+
+    animation:fadeIn .3s ease;
+
+    width:100%;
+
+    max-width:420px;
+
+    border:1px solid #f0f0f0;
+
+}
+
+.order-card:hover{
+
+    transform:translateY(-4px);
+
+    box-shadow:
+    0 10px 25px
+    rgba(0,0,0,.10);
+
+}
+
+/* =========================================
+   ANIMACION
+========================================= */
+
+@keyframes fadeIn{
+
+    from{
+
+        opacity:0;
+
+        transform:translateY(10px);
+
+    }
+
+    to{
+
+        opacity:1;
+
+        transform:translateY(0);
+
+    }
+
+}
+
+/* =========================================
+   TITULO CARD
+========================================= */
+
+.order-card h2{
+
+    font-size:42px;
+
+    margin-bottom:18px;
+
+    font-weight:900;
+
+    color:#111827;
+
+}
+
+/* =========================================
+   INFO
+========================================= */
+
+.order-info p{
+
+    margin-bottom:10px;
+
+    font-size:17px;
+
+    line-height:1.4;
+
+}
+
+/* =========================================
+   BADGES
+========================================= */
+
+.estado-badge{
+
+    display:inline-flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    padding:8px 14px;
+
+    border-radius:30px;
+
+    font-size:13px;
+
+    font-weight:700;
+
+    text-transform:capitalize;
+
+    margin-bottom:12px;
+
+}
+
+/* =========================================
+   PENDIENTE
+========================================= */
+
+.estado-badge.pendiente{
+
+    background:#fff4cc;
+
+    color:#d4a100;
+
+}
+
+/* =========================================
+   LISTO
+========================================= */
+
+.estado-badge.listo{
+
+    background:#dcfce7;
+
+    color:#16a34a;
+
+}
+
+/* =========================================
+   CANCELADO
+========================================= */
+
+.estado-badge.cancelado{
+
+    background:#ffe2e2;
+
+    color:#dc2626;
+
+}
+
+/* =========================================
+   COMPLETADO
+========================================= */
+
+.estado-badge.completado{
+
+    background:#dbeafe;
+
+    color:#2563eb;
+
+}
+
+/* =========================================
+   ALERTAS
+========================================= */
+
+.order-alert{
+
+    margin-top:18px;
+
+    padding:14px;
+
+    border-radius:14px;
+
+    text-align:center;
+
+    font-weight:bold;
+
+    font-size:15px;
+
+}
+
+/* =========================================
+   READY
+========================================= */
+
+.alert-ready{
+
+    background:#fff4cc;
+
+    color:#ff9500;
+
+}
+
+/* =========================================
+   CANCEL
+========================================= */
+
+.alert-cancel{
+
+    background:#ffe2e2;
+
+    color:#dc2626;
+
+}
+
+/* =========================================
+   COMPLETE
+========================================= */
+
+.alert-complete{
+
+    background:#dcfce7;
+
+    color:#15803d;
+
+}
+
+/* =========================================
+   PRODUCTOS
+========================================= */
+
+.productos-container{
+
+    margin-top:22px;
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:15px;
+
+}
+
+/* =========================================
+   PRODUCTO ITEM
+========================================= */
+
+.producto-item{
+
+    background:#f8f8f8;
+
+    border-radius:18px;
+
+    padding:14px;
+
+    display:flex;
+
+    gap:15px;
+
+    align-items:center;
+
+}
+
+/* =========================================
+   IMAGEN
+========================================= */
+
+.producto-item img{
+
+    width:95px;
+
+    height:95px;
+
+    object-fit:cover;
+
+    border-radius:14px;
+
+}
+
+/* =========================================
+   PRODUCTO INFO
+========================================= */
+
+.producto-item h4{
+
+    font-size:20px;
+
+    margin-bottom:8px;
+
+    font-weight:800;
+
+    color:#111827;
+
+}
+
+.producto-item p{
+
+    margin-bottom:5px;
+
+    font-size:15px;
+
+    color:#4b5563;
+
+}
+
+/* =========================================
+   BOTON LISTO
+========================================= */
+
+.ready-btn{
+
+    width:100%;
+
+    margin-top:18px;
+
+    border:none;
+
+    background:#16a34a;
+
+    color:white;
+
+    padding:15px;
+
+    border-radius:14px;
+
+    cursor:pointer;
+
+    font-size:16px;
+
+    font-weight:bold;
+
+    transition:.3s;
+
+}
+
+.ready-btn:hover{
+
+    background:#15803d;
+
+    transform:translateY(-2px);
+
+}
+
+/* =========================================
+   BOTON CANCELAR
+========================================= */
+
+.cancel-btn{
+
+    width:100%;
+
+    margin-top:12px;
+
+    border:none;
+
+    background:#ef4444;
+
+    color:white;
+
+    padding:15px;
+
+    border-radius:14px;
+
+    cursor:pointer;
+
+    font-size:16px;
+
+    font-weight:bold;
+
+    transition:.3s;
+
+}
+
+.cancel-btn:hover{
+
+    background:#dc2626;
+
+    transform:translateY(-2px);
+
+}
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media(max-width:900px){
+
+    .orders-section{
+
+        padding:40px 20px;
+
+    }
+
+    .section-title{
+
+        font-size:52px;
+
+    }
+
+    .orders-grid{
+
+        grid-template-columns:1fr;
+
+    }
+
+    .order-card{
+
+        max-width:100%;
+
+    }
+
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media(max-width:768px){
+
+    body{
+
+        background:#f4efe6;
+
+    }
+
+    /* NAVBAR */
+
+    .navbar{
+
+        padding:14px 16px;
+
+        border-radius:0 0 20px 20px;
+
+    }
+
+    .logo-title{
+
+        font-size:28px;
+
+    }
+
+    .back-btn{
+
+        padding:12px 18px;
+
+        font-size:14px;
+
+    }
+
+    /* SECTION */
+
+    .orders-section{
+
+        padding:25px 14px;
+
+    }
+
+    /* TITULO */
+
+    .section-title{
+
+        font-size:42px;
+
+        text-align:center;
+
+    }
+
+    /* FILTROS */
+
+    .status-filters{
+
+        justify-content:flex-start;
+
+        overflow-x:auto;
+
+        flex-wrap:nowrap;
+
+        gap:10px;
+
+        padding-bottom:5px;
+
+        scrollbar-width:none;
+
+    }
+
+    .status-filters::-webkit-scrollbar{
+
+        display:none;
+
+    }
+
+    .filter-btn{
+
+        min-width:130px;
+
+        flex:none;
+
+        font-size:14px;
+
+        padding:13px 18px;
+
+    }
+
+    /* GRID */
+
+    .orders-grid{
+
+        grid-template-columns:1fr;
+
+        justify-content:center;
+
+        gap:18px;
+
+    }
+
+    /* CARD */
+
+    .order-card{
+
+        padding:18px;
+
+        border-radius:22px;
+
+        max-width:100%;
+
+    }
+
+    .order-card h2{
+
+        font-size:32px;
+
+    }
+
+    .order-info p{
+
+        font-size:15px;
+
+    }
+
+    /* ALERTAS */
+
+    .order-alert{
+
+        font-size:13px;
+
+        padding:13px;
+
+    }
+
+    /* PRODUCTOS */
+
+    .producto-item{
+
+        padding:12px;
+
+        gap:12px;
+
+    }
+
+    .producto-item img{
+
+        width:85px;
+
+        height:85px;
+
+    }
+
+    .producto-item h4{
+
+        font-size:18px;
+
+    }
+
+    .producto-item p{
+
+        font-size:14px;
+
+    }
+
+    /* BOTONES */
+
+    .ready-btn,
+    .cancel-btn{
+
+        font-size:14px;
+
+        padding:13px;
+
+    }
+
+}
+
+/* =========================================
+   MOBILE PEQUEÑO
+========================================= */
+
+@media(max-width:480px){
+
+    .logo-title{
+
+        font-size:24px;
+
+    }
+
+    .section-title{
+
+        font-size:34px;
+
+    }
+
+    .filter-btn{
+
+        min-width:115px;
+
+        font-size:13px;
+
+    }
+
+    .order-card h2{
+
+        font-size:26px;
+
+    }
+
+    .producto-item{
+
+        flex-direction:column;
+
+        align-items:flex-start;
+
+    }
+
+    .producto-item img{
+
+        width:100%;
+
+        height:180px;
+
+    }
+
+}
+
+/* =========================================
+   BOTON RECIBIR PEDIDO
+========================================= */
+
+.btn-recibir-pedido{
+
+    width:100% !important;
+
+    border:none !important;
+
+    outline:none !important;
+
+    background:
+    linear-gradient(
+        135deg,
+        #22c55e,
+        #16a34a
+    ) !important;
+
+    color:white !important;
+
+    padding:24px !important;
+
+    border-radius:24px !important;
+
+    font-size:22px !important;
+
+    font-weight:900 !important;
+
+    cursor:pointer !important;
+
+    margin-top:22px !important;
+
+    display:flex !important;
+
+    align-items:center !important;
+
+    justify-content:center !important;
+
+    gap:14px !important;
+
+    transition:.3s !important;
+
+    box-shadow:
+    0 15px 35px rgba(34,197,94,.35) !important;
+
+    min-height:82px !important;
+
+}
+
+/* =========================================
+   HOVER
+========================================= */
+
+.btn-recibir-pedido:hover{
+
+    transform:
+    translateY(-3px);
+
+    box-shadow:
+    0 20px 40px rgba(34,197,94,.45);
+
+}
+
+/* =========================================
+   CLICK
+========================================= */
+
+.btn-recibir-pedido:active{
+
+    transform:
+    scale(.97);
+
+}
+
+/* =========================================
+   ICONO
+========================================= */
+
+.btn-recibir-pedido span{
+
+    font-size:30px;
+
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media(max-width:768px){
+
+    .btn-recibir-pedido{
+
+        font-size:20px !important;
+
+        padding:22px !important;
+
+        min-height:78px !important;
+
+    }
+
+}
