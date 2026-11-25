@@ -1,0 +1,15 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    RewriteCond %{REQUEST_METHOD} OPTIONS
+    RewriteRule ^.*$ cors.php [END]
+</IfModule>
+
+<IfModule mod_headers.c>
+    <Files "config.json">
+        Header set Access-Control-Allow-Origin "*"
+        Header set Access-Control-Allow-Methods "GET, OPTIONS"
+        Header set Access-Control-Allow-Headers "Content-Type, Accept"
+        Header set Cache-Control "no-store, no-cache, must-revalidate"
+    </Files>
+</IfModule>
