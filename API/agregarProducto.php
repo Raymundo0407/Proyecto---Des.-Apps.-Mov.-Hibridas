@@ -140,7 +140,7 @@ try {
             throw new Exception("El contenido de la fotografía no coincide con su formato.");
         }
 
-        $directorio = dirname(__DIR__) . DIRECTORY_SEPARATOR . "imagenes";
+        $directorio = __DIR__ . DIRECTORY_SEPARATOR . "imagenes";
 
         if (!is_dir($directorio)) {
             if (!mkdir($directorio, 0775, true)) {
