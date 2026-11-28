@@ -5,15 +5,27 @@
  * Comprueba el token de autenticación enviado por la aplicación.
  * Devuelve los datos del usuario autenticado.
  */
+
+// ==========================================
+// 1. AUTENTICAR SOLICITUD
+// ==========================================
+
 function autenticarSolicitud(
     mysqli $conexion,
     array $rolesPermitidos = []
 ): array {
 
-    // Obtener encabezados HTTP.
+    // ==========================================
+    // 2. OBTENER ENCABEZADOS HTTP
+    // ==========================================
+
     $encabezados = function_exists("getallheaders")
         ? getallheaders()
         : [];
+
+    if (!is_array($encabezados)) {
+        $encabezados = [];
+    }
 
     // Normalizar nombres de encabezados.
     $encabezadosNormalizados = [];
@@ -29,14 +41,19 @@ function autenticarSolicitud(
         ?? $_SERVER["REDIRECT_HTTP_AUTHORIZATION"]
         ?? "";
 
-    // Comprobar formato Bearer y token hexadecimal de 64 caracteres.
+    // ==========================================
+    // 3. VALIDAR FORMATO DEL TOKEN
+    // ==========================================
+
     if (
+        !is_string($autorizacion) ||
         !preg_match(
             '/^Bearer\s+([a-f0-9]{64})$/i',
             trim($autorizacion),
             $coincidencias
         )
     ) {
+
         responderAuth(
             false,
             "Token de autenticación requerido.",
@@ -46,27 +63,47 @@ function autenticarSolicitud(
 
     $token = $coincidencias[1];
 
-    // Buscar el hash del token en la base de datos.
+    // ==========================================
+    // 4. CALCULAR HASH DEL TOKEN
+    // ==========================================
+
     $tokenHash = hash("sha256", $token);
 
+    // ==========================================
+    // 5. BUSCAR SESIÓN ACTIVA
+    // ==========================================
+
     $consulta = $conexion->prepare(
-        "SELECT id, rol, usuario_id
+        "SELECT
+            id,
+            rol,
+            usuario_id
          FROM sesiones_api
          WHERE token_hash = ?
            AND revocado = 0
-           AND expira_en > NOW()
+           AND expira_en > UTC_TIMESTAMP()
          LIMIT 1"
     );
 
-    $consulta->bind_param("s", $tokenHash);
+    $consulta->bind_param(
+        "s",
+        $tokenHash
+    );
+
     $consulta->execute();
 
     $resultado = $consulta->get_result();
+
     $sesion = $resultado->fetch_assoc();
 
     $consulta->close();
 
+    // ==========================================
+    // 6. VERIFICAR EXISTENCIA DE SESIÓN
+    // ==========================================
+
     if (!$sesion) {
+
         responderAuth(
             false,
             "Sesión inválida o expirada.",
@@ -74,17 +111,29 @@ function autenticarSolicitud(
         );
     }
 
-    // Comprobar permisos del rol.
+    // ==========================================
+    // 7. VALIDAR PERMISOS DEL USUARIO
+    // ==========================================
+
     if (
         !empty($rolesPermitidos) &&
-        !in_array($sesion["rol"], $rolesPermitidos, true)
+        !in_array(
+            $sesion["rol"],
+            $rolesPermitidos,
+            true
+        )
     ) {
+
         responderAuth(
             false,
             "No tienes permiso para realizar esta operación.",
             403
         );
     }
+
+    // ==========================================
+    // 8. DEVOLVER DATOS DE SESIÓN
+    // ==========================================
 
     return [
         "sesion_id" => (int)$sesion["id"],
@@ -93,9 +142,10 @@ function autenticarSolicitud(
     ];
 }
 
-/**
- * Respuesta JSON para errores de autenticación.
- */
+// ==========================================
+// 9. RESPUESTA JSON DE AUTENTICACIÓN
+// ==========================================
+
 function responderAuth(
     bool $success,
     string $message,

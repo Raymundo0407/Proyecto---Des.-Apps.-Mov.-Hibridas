@@ -35,6 +35,7 @@ try {
             p.motivo_cancelacion,
             a.nombre AS alumno_nombre,
             mp.nombre AS metodo_pago,
+            pr.id AS producto_id,
             pr.nombre AS producto_nombre,
             pr.imagen,
             dp.cantidad,
@@ -72,8 +73,9 @@ try {
             ];
         }
 
-        if ($fila["producto_nombre"] !== null) {
+        if ($fila["producto_id"] !== null) {
             $pedidos[$id]["productos"][] = [
+                "id" => (int)$fila["producto_id"],
                 "nombre" => $fila["producto_nombre"],
                 "imagen" => $fila["imagen"],
                 "cantidad" => (int)$fila["cantidad"],

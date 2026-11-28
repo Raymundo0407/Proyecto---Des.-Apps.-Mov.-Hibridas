@@ -1,111 +1,165 @@
 ﻿
 <?php
+
 ob_start();
 
-require_once __DIR__ . '/cors.php';
+require_once __DIR__ . "/cors.php";
 
 header("Content-Type: application/json; charset=UTF-8");
+header("Cache-Control: no-store, no-cache, must-revalidate");
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
-require_once("conexion.php");
-require_once("auth.php");
+require_once __DIR__ . "/conexion.php";
+require_once __DIR__ . "/auth.php";
 
-function responder($codigo, $datos) {
-    http_response_code($codigo);
+function responderCompletar($codigo, $datos) {
 
-    // Evita que avisos o texto de archivos incluidos contaminen el JSON.
     if (ob_get_length()) {
         ob_clean();
     }
 
-    echo json_encode($datos, JSON_UNESCAPED_UNICODE);
+    http_response_code($codigo);
+
+    echo json_encode(
+        $datos,
+        JSON_UNESCAPED_UNICODE
+    );
+
     exit;
 }
 
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    responder(405, [
-        "success" => false,
-        "message" => "Método no permitido."
-    ]);
-}
+$transaccionIniciada = false;
 
 try {
+
+    // 1. Verificar método HTTP.
+    if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+        responderCompletar(405, [
+            "success" => false,
+            "message" => "Método no permitido."
+        ]);
+    }
+
+    // 2. Autenticar alumno.
     $sesion = autenticarSolicitud($conexion, ["alumno"]);
     $usuario_id = (int)$sesion["usuario_id"];
 
+    // 3. Leer JSON.
     $data = json_decode(file_get_contents("php://input"), true);
 
     if (!is_array($data)) {
-        throw new Exception("Datos inválidos.");
+        responderCompletar(400, [
+            "success" => false,
+            "message" => "Datos inválidos."
+        ]);
     }
 
+    // 4. Validar ID del pedido.
     $pedido_id = filter_var(
         $data["pedido_id"] ?? null,
         FILTER_VALIDATE_INT
     );
 
     if (!$pedido_id || $pedido_id <= 0) {
-        throw new Exception("ID de pedido inválido.");
+        responderCompletar(400, [
+            "success" => false,
+            "message" => "ID de pedido inválido."
+        ]);
     }
 
-    // Comprobar que el pedido pertenece al alumno.
+    // 5. Iniciar transacción.
+    $conexion->begin_transaction();
+    $transaccionIniciada = true;
+
+    // 6. Verificar propiedad y bloquear el pedido.
     $consulta = $conexion->prepare(
-        "SELECT estado FROM pedidos WHERE id = ? AND usuario_id = ?"
+        "SELECT estado
+         FROM pedidos
+         WHERE id = ?
+           AND usuario_id = ?
+         LIMIT 1
+         FOR UPDATE"
     );
 
-    $consulta->bind_param("ii", $pedido_id, $usuario_id);
+    $consulta->bind_param(
+        "ii",
+        $pedido_id,
+        $usuario_id
+    );
+
     $consulta->execute();
 
-    $resultado = $consulta->get_result();
-    $pedido = $resultado->fetch_assoc();
+    $pedido = $consulta->get_result()->fetch_assoc();
 
     $consulta->close();
 
     if (!$pedido) {
-        responder(404, [
+
+        $conexion->rollback();
+        $transaccionIniciada = false;
+
+        responderCompletar(404, [
             "success" => false,
             "message" => "No se encontró el pedido."
         ]);
     }
 
-    // Si ya está completado, responder correctamente.
+    // 7. Comprobar si ya estaba completado.
     if ($pedido["estado"] === "completado") {
-        responder(200, [
+
+        $conexion->commit();
+        $transaccionIniciada = false;
+
+        responderCompletar(200, [
             "success" => true,
             "message" => "El pedido ya estaba completado.",
             "estado" => "completado"
         ]);
     }
 
-    // Solo se permite completar pedidos listos.
+    // 8. Solamente permitir pedidos listos.
     if ($pedido["estado"] !== "listo") {
-        responder(409, [
+
+        $conexion->rollback();
+        $transaccionIniciada = false;
+
+        responderCompletar(409, [
             "success" => false,
             "message" => "El pedido todavía no está listo para recoger."
         ]);
     }
 
-    // Actualizar el pedido.
-    $sql = "UPDATE pedidos
-            SET estado = 'completado'
-            WHERE id = ? AND usuario_id = ? AND estado = 'listo'";
+    // 9. Actualizar estado.
+    $actualizacion = $conexion->prepare(
+        "UPDATE pedidos
+         SET estado = 'completado'
+         WHERE id = ?
+           AND usuario_id = ?
+           AND estado = 'listo'"
+    );
 
-    $consulta = $conexion->prepare($sql);
-    $consulta->bind_param("ii", $pedido_id, $usuario_id);
-    $consulta->execute();
+    $actualizacion->bind_param(
+        "ii",
+        $pedido_id,
+        $usuario_id
+    );
 
-    $cambios = $consulta->affected_rows;
-    $consulta->close();
+    $actualizacion->execute();
+
+    $cambios = $actualizacion->affected_rows;
+
+    $actualizacion->close();
 
     if ($cambios !== 1) {
-        responder(409, [
-            "success" => false,
-            "message" => "No se pudo confirmar la recogida. Actualiza tus pedidos e intenta nuevamente."
-        ]);
+        throw new Exception("No se pudo actualizar el pedido.");
     }
 
-    responder(200, [
+    // 10. Confirmar transacción.
+    $conexion->commit();
+    $transaccionIniciada = false;
+
+    responderCompletar(200, [
         "success" => true,
         "message" => "Pedido completado correctamente.",
         "estado" => "completado"
@@ -113,11 +167,21 @@ try {
 
 } catch (Throwable $error) {
 
-    error_log("Error completar_pedido.php: " . $error->getMessage());
+    if ($transaccionIniciada) {
+        try {
+            $conexion->rollback();
+        } catch (Throwable $ignorado) {
+        }
+    }
 
-    responder(500, [
+    error_log(
+        "Error completar_pedido.php: " . $error->getMessage()
+    );
+
+    responderCompletar(500, [
         "success" => false,
         "message" => "Ocurrió un error al completar el pedido."
     ]);
 }
+
 ?>

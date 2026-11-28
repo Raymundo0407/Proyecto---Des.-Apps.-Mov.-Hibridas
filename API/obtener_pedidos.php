@@ -29,7 +29,12 @@ try {
             p.usuario_id,
             p.estado,
             p.total,
-            p.fecha,
+
+            DATE_FORMAT(
+                p.fecha,
+                '%Y-%m-%dT%H:%i:%sZ'
+            ) AS fecha,
+
             p.motivo_cancelacion,
             a.nombre AS alumno_nombre,
             mp.nombre AS metodo_pago,
@@ -38,13 +43,27 @@ try {
             pr.imagen,
             dp.cantidad,
             dp.subtotal
+
         FROM pedidos p
-        INNER JOIN alumnos a ON p.usuario_id = a.id
-        LEFT JOIN metodos_pago mp ON p.metodo_pago_id = mp.id
-        LEFT JOIN detalle_pedido dp ON p.id = dp.pedido_id
-        LEFT JOIN productos pr ON dp.producto_id = pr.id
+
+        INNER JOIN alumnos a
+            ON p.usuario_id = a.id
+
+        LEFT JOIN metodos_pago mp
+            ON p.metodo_pago_id = mp.id
+
+        LEFT JOIN detalle_pedido dp
+            ON p.id = dp.pedido_id
+
+        LEFT JOIN productos pr
+            ON dp.producto_id = pr.id
+
         WHERE p.usuario_id = ?
-        ORDER BY p.fecha DESC, p.id DESC, dp.id ASC
+
+        ORDER BY
+            p.fecha DESC,
+            p.id DESC,
+            dp.id ASC
     ";
 
     $consulta = $conexion->prepare($sql);
@@ -55,6 +74,7 @@ try {
     $pedidos = [];
 
     while ($fila = $resultado->fetch_assoc()) {
+
         $id = (int)$fila["pedido_id"];
 
         if (!isset($pedidos[$id])) {
@@ -90,7 +110,10 @@ try {
     );
 
 } catch (Throwable $error) {
-    error_log("Error obtener_pedidos.php: " . $error->getMessage());
+
+    error_log(
+        "Error obtener_pedidos.php: " . $error->getMessage()
+    );
 
     http_response_code(500);
 

@@ -1,5 +1,6 @@
 
 <?php
+
 require_once __DIR__ . "/cors.php";
 
 date_default_timezone_set("America/Cancun");
@@ -14,7 +15,13 @@ require_once __DIR__ . "/conexion.php";
 $transaccionIniciada = false;
 
 try {
+
+    // ==========================================
+    // 1. VALIDAR MÉTODO HTTP
+    // ==========================================
+
     if ($_SERVER["REQUEST_METHOD"] !== "GET") {
+
         http_response_code(405);
 
         echo json_encode([
@@ -25,15 +32,38 @@ try {
         exit;
     }
 
+    // ==========================================
+    // 2. OBTENER FECHA Y HORA DE CANCÚN
+    // ==========================================
+
     $zona = new DateTimeZone("America/Cancun");
+
     $ahora = new DateTimeImmutable("now", $zona);
 
+    $horaActual = $ahora->format("H:i:s");
+
+    $numeroDia = (int)$ahora->format("N");
+
+    // ==========================================
+    // 3. INICIAR TRANSACCIÓN
+    // ==========================================
+
     $conexion->begin_transaction();
+
     $transaccionIniciada = true;
 
+    // ==========================================
+    // 4. CONSULTAR CONFIGURACIÓN DE LA TIENDA
+    // ==========================================
+
     $consulta = $conexion->query(
-        "SELECT hora_apertura, hora_cierre, dias_abiertos,
-                estado_actual, estado_manual, fin_estado_manual
+        "SELECT
+            hora_apertura,
+            hora_cierre,
+            dias_abiertos,
+            estado_actual,
+            estado_manual,
+            fin_estado_manual
          FROM configuracion_tienda
          WHERE id = 1
          LIMIT 1
@@ -42,72 +72,170 @@ try {
 
     $tienda = $consulta->fetch_assoc();
 
+    $consulta->free();
+
     if (!$tienda) {
         throw new Exception(
             "No existe la configuración de la cafetería."
         );
     }
 
+    // ==========================================
+    // 5. VALIDAR HORARIOS
+    // ==========================================
+
+    if (
+        empty($tienda["hora_apertura"]) ||
+        empty($tienda["hora_cierre"]) ||
+        empty($tienda["dias_abiertos"])
+    ) {
+        throw new Exception(
+            "La configuración de horarios está incompleta."
+        );
+    }
+
+    $horaApertura = $tienda["hora_apertura"];
+    $horaCierre = $tienda["hora_cierre"];
+
+    // ==========================================
+    // 6. VALIDAR FORMATO DE HORARIOS
+    // ==========================================
+
+    if (
+        !preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $horaApertura) ||
+        !preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $horaCierre)
+    ) {
+        throw new Exception(
+            "El formato de los horarios no es válido."
+        );
+    }
+
+    $horaApertura = strlen($horaApertura) === 5
+        ? $horaApertura . ":00"
+        : $horaApertura;
+
+    $horaCierre = strlen($horaCierre) === 5
+        ? $horaCierre . ":00"
+        : $horaCierre;
+
+    // ==========================================
+    // 7. VALIDAR DÍAS DE APERTURA
+    // ==========================================
+
     $dias = array_map(
         "intval",
         explode(",", $tienda["dias_abiertos"])
     );
 
-    $horaActual = $ahora->format("H:i:s");
-    $numeroDia = (int)$ahora->format("N");
+    $dias = array_values(array_unique(array_filter(
+        $dias,
+        function ($dia) {
+            return $dia >= 1 && $dia <= 7;
+        }
+    )));
+
+    if (empty($dias)) {
+        throw new Exception(
+            "No hay días de apertura configurados."
+        );
+    }
+
+    // ==========================================
+    // 8. CALCULAR ESTADO SEGÚN HORARIO
+    // ==========================================
 
     $horarioAbierto =
         in_array($numeroDia, $dias, true) &&
-        $horaActual >= $tienda["hora_apertura"] &&
-        $horaActual < $tienda["hora_cierre"];
+        $horaActual >= $horaApertura &&
+        $horaActual < $horaCierre;
 
     $estadoProgramado = $horarioAbierto
         ? "abierto"
         : "cerrado";
 
+    // ==========================================
+    // 9. VERIFICAR ESTADO MANUAL
+    // ==========================================
+
     $manualActivo =
-        !empty($tienda["estado_manual"]) &&
+        in_array(
+            $tienda["estado_manual"],
+            ["abierto", "cerrado"],
+            true
+        ) &&
         !empty($tienda["fin_estado_manual"]) &&
         $tienda["fin_estado_manual"] > $ahora->format("Y-m-d H:i:s");
 
     if ($manualActivo) {
-        // Respetar el cambio manual mientras no venza.
+
+        // Respetar el estado manual mientras no venza.
+
         $estado = $tienda["estado_manual"];
+
     } else {
-        // Al vencer el cambio manual, regresar al horario.
+
+        // ==========================================
+        // 10. RESTABLECER ESTADO PROGRAMADO
+        // ==========================================
+
         $estado = $estadoProgramado;
 
-        $stmt = $conexion->prepare(
+        $actualizacion = $conexion->prepare(
             "UPDATE configuracion_tienda
              SET estado_actual = ?,
-                 estado_manual = NULL,
+                 estado_manual = 'ninguno',
                  fin_estado_manual = NULL
              WHERE id = 1"
         );
 
-        $stmt->bind_param("s", $estado);
-        $stmt->execute();
-        $stmt->close();
+        $actualizacion->bind_param(
+            "s",
+            $estado
+        );
+
+        $actualizacion->execute();
+
+        $actualizacion->close();
+
+        // Reflejar el estado sin modificación manual
+        // en la respuesta de la API.
 
         $tienda["estado_manual"] = null;
         $tienda["fin_estado_manual"] = null;
     }
 
+    // ==========================================
+    // 11. CONFIRMAR TRANSACCIÓN
+    // ==========================================
+
     $conexion->commit();
+
     $transaccionIniciada = false;
+
+    // ==========================================
+    // 12. RESPUESTA JSON
+    // ==========================================
+
+    http_response_code(200);
 
     echo json_encode([
         "success" => true,
         "estado" => $estado,
-        "hora_apertura" => $tienda["hora_apertura"],
-        "hora_cierre" => $tienda["hora_cierre"],
+        "hora_apertura" => $horaApertura,
+        "hora_cierre" => $horaCierre,
         "dias_abiertos" => $tienda["dias_abiertos"],
         "estado_manual" => $tienda["estado_manual"],
         "fin_estado_manual" => $tienda["fin_estado_manual"]
     ], JSON_UNESCAPED_UNICODE);
 
 } catch (Throwable $error) {
+
+    // ==========================================
+    // 13. REVERTIR TRANSACCIÓN SI HAY ERROR
+    // ==========================================
+
     if ($transaccionIniciada) {
+
         try {
             $conexion->rollback();
         } catch (Throwable $ignorado) {
@@ -115,7 +243,8 @@ try {
     }
 
     error_log(
-        "Error obtener_estado_tienda.php: " . $error->getMessage()
+        "Error obtener_estado_tienda.php: " .
+        $error->getMessage()
     );
 
     http_response_code(500);
@@ -125,4 +254,5 @@ try {
         "message" => "No se pudo consultar el estado de la cafetería."
     ], JSON_UNESCAPED_UNICODE);
 }
+
 ?>

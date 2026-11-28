@@ -1,6 +1,7 @@
 
 <?php
 require_once __DIR__ . '/cors.php';
+
 header("Content-Type: application/json; charset=UTF-8");
 header("Cache-Control: no-store, no-cache, must-revalidate");
 
@@ -34,10 +35,29 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
 try {
 
-    // Verificar que el usuario tenga una sesión de cafetería.
+    // Verificar sesión de cafetería.
     $sesion = autenticarSolicitud($conexion, ["cafeteria"]);
 
     $cafeteria_id = (int)$sesion["usuario_id"];
+
+    // Obtener el nombre de la cafetería desde usuarios.
+    $consultaCafeteria = $conexion->prepare(
+        "SELECT nombre FROM usuarios WHERE id = ? LIMIT 1"
+    );
+
+    $consultaCafeteria->bind_param("i", $cafeteria_id);
+    $consultaCafeteria->execute();
+
+    $resultadoCafeteria = $consultaCafeteria->get_result();
+    $datosCafeteria = $resultadoCafeteria->fetch_assoc();
+
+    $consultaCafeteria->close();
+
+    if (!$datosCafeteria || trim((string)$datosCafeteria["nombre"]) === "") {
+        throw new Exception("No se encontró el nombre de la cafetería.");
+    }
+
+    $nombreCafeteria = trim($datosCafeteria["nombre"]);
 
     // Recibir información JSON.
     $datos = json_decode(file_get_contents("php://input"), true);
@@ -80,7 +100,6 @@ try {
 
         $base64 = trim($base64);
 
-        // Detectar si viene como Data URI.
         if (preg_match(
             '/^data:image\/(jpeg|jpg|png|webp);base64,/i',
             $base64,
@@ -105,7 +124,6 @@ try {
             throw new Exception("Usa una fotografía JPG, PNG o WEBP.");
         }
 
-        // Decodificar fotografía.
         $binario = base64_decode($base64, true);
 
         if ($binario === false || strlen($binario) === 0) {
@@ -116,7 +134,6 @@ try {
             throw new Exception("La fotografía no debe superar 5 MB.");
         }
 
-        // Comprobar el tipo real del archivo.
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mimeReal = $finfo->buffer($binario);
 
@@ -124,7 +141,6 @@ try {
             throw new Exception("El contenido de la fotografía no coincide con su formato.");
         }
 
-        // Carpeta: cafeteria/imagenes
         $directorio = dirname(__DIR__) . DIRECTORY_SEPARATOR . "imagenes";
 
         if (!is_dir($directorio)) {
@@ -137,7 +153,6 @@ try {
             throw new Exception("La carpeta de imágenes no tiene permisos de escritura.");
         }
 
-        // Nombre único para evitar reemplazar fotografías.
         $archivo = "producto_" . $cafeteria_id . "_" .
             bin2hex(random_bytes(8)) . "." . $mapa[$tipo][1];
 
@@ -150,22 +165,32 @@ try {
         $imagenRelativa = "imagenes/" . $archivo;
     }
 
-    // Registrar producto asociado a la cafetería autenticada.
+    // Registrar producto con ID y nombre de cafetería.
     $sql = "INSERT INTO productos
-        (nombre, descripcion, precio, imagen, disponible, usuario_id, categoria)
-        VALUES (?, ?, ?, ?, ?, ?, ?)";
+        (
+            nombre,
+            descripcion,
+            precio,
+            imagen,
+            disponible,
+            usuario_id,
+            categoria,
+            cafeteria
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
     $consulta = $conexion->prepare($sql);
 
     $consulta->bind_param(
-        "ssdsiis",
+        "ssdsiiss",
         $nombre,
         $descripcion,
         $precio,
         $imagenRelativa,
         $disponible,
         $cafeteria_id,
-        $categoria
+        $categoria,
+        $nombreCafeteria
     );
 
     $consulta->execute();
@@ -178,7 +203,10 @@ try {
         true,
         "Producto publicado correctamente.",
         200,
-        ["id" => $nuevoId]
+        [
+            "id" => $nuevoId,
+            "cafeteria" => $nombreCafeteria
+        ]
     );
 
 } catch (Throwable $error) {

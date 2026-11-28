@@ -1,75 +1,355 @@
-<?php
-require_once __DIR__ . '/cors.php';
-header("Content-Type: application/json; charset=UTF-8");
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-require_once("conexion.php");
-require_once("auth.php");
 
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    http_response_code(405);
-    echo json_encode(["success" => false, "message" => "Método no permitido."], JSON_UNESCAPED_UNICODE);
+<?php
+
+require_once __DIR__ . "/cors.php";
+
+header("Content-Type: application/json; charset=UTF-8");
+header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+require_once __DIR__ . "/conexion.php";
+require_once __DIR__ . "/auth.php";
+
+// ==========================================
+// RESPUESTA JSON
+// ==========================================
+
+function responderEstado(
+    bool $success,
+    string $message,
+    int $status = 200,
+    array $extra = []
+): void {
+    http_response_code($status);
+
+    echo json_encode(
+        array_merge([
+            "success" => $success,
+            "message" => $message
+        ], $extra),
+        JSON_UNESCAPED_UNICODE
+    );
+
     exit;
 }
 
+// ==========================================
+// VARIABLES
+// ==========================================
+
+$transaccion = false;
+
 try {
-    $sesion = autenticarSolicitud($conexion, ["cafeteria"]);
+
+    // ==========================================
+    // 1. VALIDAR MÉTODO
+    // ==========================================
+
+    if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+        responderEstado(
+            false,
+            "Método no permitido.",
+            405
+        );
+    }
+
+    // ==========================================
+    // 2. AUTENTICAR CAFETERÍA
+    // ==========================================
+
+    $sesion = autenticarSolicitud(
+        $conexion,
+        ["cafeteria"]
+    );
+
     $cafeteria_id = (int)$sesion["usuario_id"];
-    $data = json_decode(file_get_contents("php://input"), true);
-    if (!is_array($data)) throw new Exception("Datos inválidos.");
 
-    $pedido_id = filter_var($data["pedido_id"] ?? null, FILTER_VALIDATE_INT);
-    $estado = (string)($data["estado"] ?? "");
-    $motivo = trim((string)($data["motivo_cancelacion"] ?? ""));
+    // ==========================================
+    // 3. RECIBIR JSON
+    // ==========================================
 
-    if (!$pedido_id || $pedido_id <= 0) throw new Exception("ID de pedido inválido.");
-    $permitidos = ["aceptado", "en_preparacion", "listo", "cancelado"];
-    if (!in_array($estado, $permitidos, true)) throw new Exception("Estado no permitido.");
-    if ($estado === "cancelado" && $motivo === "") throw new Exception("Selecciona un motivo de cancelación.");
+    $contenido = file_get_contents("php://input");
+    $datos = json_decode($contenido, true);
+
+    if (!is_array($datos)) {
+        responderEstado(
+            false,
+            "Los datos recibidos no son válidos.",
+            400
+        );
+    }
+
+    // ==========================================
+    // 4. VALIDAR PEDIDO
+    // ==========================================
+
+    $pedido_id = filter_var(
+        $datos["pedido_id"] ?? null,
+        FILTER_VALIDATE_INT
+    );
+
+    if (!$pedido_id || $pedido_id <= 0) {
+        responderEstado(
+            false,
+            "El número de pedido no es válido.",
+            400
+        );
+    }
+
+    // ==========================================
+    // 5. VALIDAR ESTADO SOLICITADO
+    // ==========================================
+
+    $nuevoEstado = strtolower(
+        trim((string)($datos["estado"] ?? ""))
+    );
+
+    $estadosPermitidos = [
+        "aceptado",
+        "en_preparacion",
+        "listo",
+        "cancelado"
+    ];
+
+    if (!in_array($nuevoEstado, $estadosPermitidos, true)) {
+        responderEstado(
+            false,
+            "El estado solicitado no es válido.",
+            400
+        );
+    }
+
+    // ==========================================
+    // 6. VALIDAR MOTIVO DE CANCELACIÓN
+    // ==========================================
+
+    $motivo = trim(
+        (string)($datos["motivo_cancelacion"] ?? "")
+    );
+
+    if ($nuevoEstado === "cancelado") {
+
+        if ($motivo === "") {
+            responderEstado(
+                false,
+                "Debes seleccionar un motivo para cancelar el pedido.",
+                400
+            );
+        }
+
+        if (mb_strlen($motivo) > 255) {
+            responderEstado(
+                false,
+                "El motivo de cancelación es demasiado largo.",
+                400
+            );
+        }
+    } else {
+        $motivo = "";
+    }
+
+    // ==========================================
+    // 7. INICIAR TRANSACCIÓN
+    // ==========================================
 
     $conexion->begin_transaction();
+    $transaccion = true;
 
-    $consulta = $conexion->prepare("SELECT estado FROM pedidos WHERE id = ? AND cafeteria_id = ? FOR UPDATE");
-    $consulta->bind_param("ii", $pedido_id, $cafeteria_id);
+    // ==========================================
+    // 8. CONSULTAR Y BLOQUEAR PEDIDO
+    // ==========================================
+
+    $consulta = $conexion->prepare(
+        "SELECT id, cafeteria_id, estado
+         FROM pedidos
+         WHERE id = ?
+           AND cafeteria_id = ?
+         LIMIT 1
+         FOR UPDATE"
+    );
+
+    $consulta->bind_param(
+        "ii",
+        $pedido_id,
+        $cafeteria_id
+    );
+
     $consulta->execute();
-    $fila = $consulta->get_result()->fetch_assoc();
+
+    $pedido = $consulta
+        ->get_result()
+        ->fetch_assoc();
+
     $consulta->close();
 
-    if (!$fila) throw new Exception("El pedido no existe o no pertenece a esta cafetería.");
-    $actual = $fila["estado"];
+    if (!$pedido) {
+        throw new DomainException(
+            "El pedido no existe o no pertenece a tu cafetería."
+        );
+    }
+
+    // ==========================================
+    // 9. VALIDAR TRANSICIONES
+    // ==========================================
+
+    $estadoActual = strtolower(
+        trim((string)$pedido["estado"])
+    );
+
     $transiciones = [
-        "pendiente" => ["aceptado", "cancelado"],
-        "aceptado" => ["en_preparacion", "cancelado"],
-        "en_preparacion" => ["listo", "cancelado"]
+        "pendiente" => [
+            "aceptado",
+            "cancelado"
+        ],
+
+        "aceptado" => [
+            "en_preparacion",
+            "cancelado"
+        ],
+
+        "en_preparacion" => [
+            "listo",
+            "cancelado"
+        ],
+
+        "listo" => [],
+
+        "completado" => [],
+
+        "cancelado" => []
     ];
-    if (!in_array($estado, $transiciones[$actual] ?? [], true)) {
-        throw new Exception("No se puede cambiar el pedido de '$actual' a '$estado'.");
+
+    if (!isset($transiciones[$estadoActual])) {
+        throw new DomainException(
+            "El pedido tiene un estado desconocido."
+        );
     }
 
-    if ($estado === "cancelado") {
-        $sql = "UPDATE pedidos SET estado = ?, motivo_cancelacion = ? WHERE id = ? AND cafeteria_id = ?";
-        $consulta = $conexion->prepare($sql);
-        $consulta->bind_param("ssii", $estado, $motivo, $pedido_id, $cafeteria_id);
+    if (!in_array(
+        $nuevoEstado,
+        $transiciones[$estadoActual],
+        true
+    )) {
+        throw new DomainException(
+            "No se puede cambiar el pedido de " .
+            $estadoActual .
+            " a " .
+            $nuevoEstado .
+            "."
+        );
+    }
+
+    // ==========================================
+    // 10. ACTUALIZAR PEDIDO
+    // ==========================================
+
+    if ($nuevoEstado === "cancelado") {
+
+        $actualizar = $conexion->prepare(
+            "UPDATE pedidos
+             SET estado = ?,
+                 motivo_cancelacion = ?
+             WHERE id = ?
+               AND cafeteria_id = ?"
+        );
+
+        $actualizar->bind_param(
+            "ssii",
+            $nuevoEstado,
+            $motivo,
+            $pedido_id,
+            $cafeteria_id
+        );
+
     } else {
-        $sql = "UPDATE pedidos SET estado = ? WHERE id = ? AND cafeteria_id = ?";
-        $consulta = $conexion->prepare($sql);
-        $consulta->bind_param("sii", $estado, $pedido_id, $cafeteria_id);
-    }
-    $consulta->execute();
-    $consulta->close();
-    $conexion->commit();
 
-    echo json_encode([
-        "success" => true,
-        "message" => "Pedido actualizado correctamente.",
-        "estado" => $estado,
-        "motivo_cancelacion" => $estado === "cancelado" ? $motivo : null
-    ], JSON_UNESCAPED_UNICODE);
-} catch (Throwable $error) {
-    if (isset($conexion) && $conexion instanceof mysqli) {
-        try { $conexion->rollback(); } catch (Throwable $ignorado) {}
+        $actualizar = $conexion->prepare(
+            "UPDATE pedidos
+             SET estado = ?
+             WHERE id = ?
+               AND cafeteria_id = ?"
+        );
+
+        $actualizar->bind_param(
+            "sii",
+            $nuevoEstado,
+            $pedido_id,
+            $cafeteria_id
+        );
     }
-    error_log("Error cambiar_estado_pedido_cafeteria.php: " . $error->getMessage());
-    http_response_code(400);
-    echo json_encode(["success" => false, "message" => $error->getMessage()], JSON_UNESCAPED_UNICODE);
+
+    $actualizar->execute();
+    $actualizar->close();
+
+    // ==========================================
+    // 11. CONFIRMAR TRANSACCIÓN
+    // ==========================================
+
+    $conexion->commit();
+    $transaccion = false;
+
+    // ==========================================
+    // 12. RESPUESTA
+    // ==========================================
+
+    $mensajes = [
+        "aceptado" => "El pedido fue aceptado correctamente.",
+        "en_preparacion" => "El pedido pasó a preparación.",
+        "listo" => "El pedido está listo para recoger.",
+        "cancelado" => "El pedido fue cancelado correctamente."
+    ];
+
+    responderEstado(
+        true,
+        $mensajes[$nuevoEstado],
+        200,
+        [
+            "pedido_id" => $pedido_id,
+            "estado_anterior" => $estadoActual,
+            "estado" => $nuevoEstado,
+            "motivo_cancelacion" => $nuevoEstado === "cancelado"
+                ? $motivo
+                : null
+        ]
+    );
+
+} catch (DomainException $error) {
+
+    if ($transaccion) {
+        $conexion->rollback();
+        $transaccion = false;
+    }
+
+    responderEstado(
+        false,
+        $error->getMessage(),
+        409
+    );
+
+} catch (Throwable $error) {
+
+    if ($transaccion) {
+        try {
+            $conexion->rollback();
+        } catch (Throwable $rollbackError) {
+            error_log(
+                "Error rollback cambiar_estado_pedido_cafeteria.php: " .
+                $rollbackError->getMessage()
+            );
+        }
+    }
+
+    error_log(
+        "Error cambiar_estado_pedido_cafeteria.php: " .
+        $error->getMessage()
+    );
+
+    responderEstado(
+        false,
+        "Ocurrió un error al actualizar el pedido.",
+        500
+    );
 }
+
 ?>

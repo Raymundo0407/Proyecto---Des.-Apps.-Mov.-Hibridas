@@ -1,5 +1,6 @@
 ﻿
 <?php
+
 require_once __DIR__ . "/cors.php";
 
 date_default_timezone_set("America/Cancun");
@@ -15,16 +16,27 @@ require_once __DIR__ . "/auth.php";
 $transaccionIniciada = false;
 
 try {
-    // Verificar el método HTTP
+
+    // ==========================================
+    // 1. VALIDAR MÉTODO HTTP
+    // ==========================================
+
     if ($_SERVER["REQUEST_METHOD"] !== "POST") {
         http_response_code(405);
+
         throw new Exception("Método no permitido.");
     }
 
-    // Verificar que el usuario tenga sesión y permiso de cafetería
+    // ==========================================
+    // 2. AUTENTICAR CAFETERÍA
+    // ==========================================
+
     $sesion = autenticarSolicitud($conexion, ["cafeteria"]);
 
-    // Leer y validar los datos recibidos
+    // ==========================================
+    // 3. RECIBIR Y VALIDAR DATOS
+    // ==========================================
+
     $contenido = file_get_contents("php://input");
     $data = json_decode($contenido, true);
 
@@ -35,19 +47,31 @@ try {
 
     $estado = $data["estado"] ?? "";
 
-    if (!in_array($estado, ["abierto", "cerrado"], true)) {
+    if (!is_string($estado) ||
+        !in_array($estado, ["abierto", "cerrado"], true)) {
+
         http_response_code(400);
         throw new Exception("El estado indicado no es válido.");
     }
 
+    // ==========================================
+    // 4. OBTENER FECHA Y HORA DE CANCÚN
+    // ==========================================
+
     $zona = new DateTimeZone("America/Cancun");
     $ahora = new DateTimeImmutable("now", $zona);
 
-    // Iniciar transacción
+    // ==========================================
+    // 5. INICIAR TRANSACCIÓN
+    // ==========================================
+
     $conexion->begin_transaction();
     $transaccionIniciada = true;
 
-    // Obtener la configuración de la cafetería
+    // ==========================================
+    // 6. OBTENER CONFIGURACIÓN DE LA TIENDA
+    // ==========================================
+
     $consulta = $conexion->prepare(
         "SELECT hora_apertura, hora_cierre, dias_abiertos
          FROM configuracion_tienda
@@ -57,14 +81,19 @@ try {
     );
 
     $consulta->execute();
+
     $config = $consulta->get_result()->fetch_assoc();
+
     $consulta->close();
 
     if (!$config) {
         throw new Exception("No existe la configuración de la cafetería.");
     }
 
-    // Validar horarios
+    // ==========================================
+    // 7. VALIDAR HORARIOS
+    // ==========================================
+
     if (
         empty($config["hora_apertura"]) ||
         empty($config["hora_cierre"]) ||
@@ -73,7 +102,6 @@ try {
         throw new Exception("La configuración de horarios está incompleta.");
     }
 
-    // Obtener los días de apertura
     $dias = array_map(
         "intval",
         explode(",", $config["dias_abiertos"])
@@ -90,12 +118,16 @@ try {
         throw new Exception("No hay días de apertura configurados.");
     }
 
+    // ==========================================
+    // 8. CALCULAR FIN DEL ESTADO MANUAL
+    // ==========================================
+
     /*
        Si se cierra manualmente:
-       El estado permanecerá cerrado hasta la próxima apertura.
+       Permanece cerrada hasta la próxima apertura.
 
        Si se abre manualmente:
-       El estado permanecerá abierto hasta el próximo cierre.
+       Permanece abierta hasta el próximo cierre.
     */
 
     $horaObjetivo = $estado === "cerrado"
@@ -104,8 +136,8 @@ try {
 
     $diaObjetivo = null;
 
-    // Buscar la siguiente transición del horario
     for ($i = 0; $i <= 8; $i++) {
+
         $dia = $ahora->modify("+{$i} days");
         $numeroDia = (int)$dia->format("N");
 
@@ -125,12 +157,17 @@ try {
     }
 
     if (!$diaObjetivo) {
-        throw new Exception("No se encontró el próximo horario de transición.");
+        throw new Exception(
+            "No se encontró el próximo horario de transición."
+        );
     }
 
     $finManual = $diaObjetivo->format("Y-m-d H:i:s");
 
-    // Guardar el nuevo estado
+    // ==========================================
+    // 9. ACTUALIZAR ESTADO DE LA TIENDA
+    // ==========================================
+
     $actualizacion = $conexion->prepare(
         "UPDATE configuracion_tienda
          SET estado_actual = ?,
@@ -147,9 +184,21 @@ try {
     );
 
     $actualizacion->execute();
+
+    if ($actualizacion->affected_rows !== 1) {
+        $actualizacion->close();
+
+        throw new Exception(
+            "No se pudo actualizar el estado de la cafetería."
+        );
+    }
+
     $actualizacion->close();
 
-    // Confirmar los cambios
+    // ==========================================
+    // 10. CONFIRMAR TRANSACCIÓN
+    // ==========================================
+
     $conexion->commit();
     $transaccionIniciada = false;
 
@@ -184,7 +233,10 @@ try {
 
     echo json_encode([
         "success" => false,
-        "message" => $error->getMessage()
+        "message" => http_response_code() === 500
+            ? "No se pudo actualizar el estado de la cafetería."
+            : $error->getMessage()
     ], JSON_UNESCAPED_UNICODE);
 }
+
 ?>
