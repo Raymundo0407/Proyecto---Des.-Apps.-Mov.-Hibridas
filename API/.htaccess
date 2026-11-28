@@ -2,7 +2,17 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    RewriteCond %{REQUEST_METHOD} ^OPTIONS$
-    RewriteRule ^ cors.php [END]
+    # Atender las peticiones OPTIONS para CORS
+    RewriteCond %{REQUEST_METHOD} =OPTIONS
+    RewriteRule ^(.*)$ cors.php [END]
+</IfModule>
+
+<IfModule mod_headers.c>
+    # Permitir que Expo Web lea config.json
+    <Files "config.json">
+        Header always set Access-Control-Allow-Origin "http://localhost:8081"
+        Header always set Access-Control-Allow-Methods "GET, OPTIONS"
+        Header always set Access-Control-Allow-Headers "Content-Type, Accept"
+    </Files>
 </IfModule>
 
