@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/cors.php';
 
 date_default_timezone_set("America/Cancun");
