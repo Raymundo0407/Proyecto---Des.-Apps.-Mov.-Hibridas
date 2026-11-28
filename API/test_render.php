@@ -35,21 +35,24 @@ $result = @$conn->real_connect(
     $flags
 );
 
-$conn->close();
+if (!$result) {
+    http_response_code(500);
+
+    echo json_encode([
+        "success" => false,
+        "message" => "Error de conexión MySQL",
+        "error" => $conn->connect_error
+    ]);
+
+    exit;
+}
+
+echo json_encode([
+    "success" => true,
+    "message" => "Conexión MySQL exitosa desde Render",
     "database" => $database,
     "ssl" => $ssl
 ]);
 
-if (!$result) {
-    http_response_code(500);
-    "success" => true,
-    "message" => "Conexión MySQL exitosa desde Render",
-    echo json_encode([
-}
-
-echo json_encode([
-        "success" => false,
-        "message" => "Error de conexión MySQL",
-        "error" => $conn->connect_error
-    exit;
+$conn->close();
 
