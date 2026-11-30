@@ -5,7 +5,7 @@ RUN docker-php-ext-install mysqli
 RUN a2enmod rewrite headers
 
 COPY API/ /var/www/html/
-
+COPY certs/isrgrootx1.pem /etc/ssl/certs/tidb-ca.pem
 COPY config.json /var/www/html/config.json
 
 RUN mkdir -p /var/www/html/imagenes \
