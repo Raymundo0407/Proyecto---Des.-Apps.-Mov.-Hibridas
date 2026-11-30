@@ -1,0 +1,750 @@
+﻿
+========== ARCHIVO: .\src\app\index.tsx ==========
+
+
+import React, { useState } from 'react';
+
+import {
+  View,
+  Text,
+  TextInput,
+  Image,
+  TouchableOpacity,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  Alert,
+  ActivityIndicator,
+} from 'react-native';
+
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRouter } from 'expo-router';
+
+import { iniciarSesionAPI } from '../services/api';
+import { styles } from '../styles/login.styles';
+
+export default function HomeScreen() {
+  const router = useRouter();
+
+  const [currentRole, setCurrentRole] = useState('cafeteria');
+  const [usuario, setUsuario] = useState('');
+  const [password, setPassword] = useState('');
+  const [mostrarPassword, setMostrarPassword] = useState(false);
+  const [cargando, setCargando] = useState(false);
+
+  // INICIAR SESIÃ“N
+  const iniciarSesion = async () => {
+    if (!usuario.trim() || !password.trim()) {
+      Alert.alert(
+        'Campos incompletos',
+        'Ingresa tu usuario y contraseÃ±a.'
+      );
+      return;
+    }
+
+    if (cargando) return;
+
+    try {
+      setCargando(true);
+
+      const resultado = await iniciarSesionAPI(
+        usuario.trim(),
+        password,
+        currentRole
+      );
+
+      console.log('RESPUESTA DEL LOGIN:', {
+        success: resultado.success,
+        rol: resultado.rol,
+        id: resultado.id,
+        tokenRecibido: Boolean(resultado.token),
+      });
+
+      if (resultado.success) {
+        // Verificar que el servidor haya devuelto un token.
+        if (!resultado.token) {
+          Alert.alert(
+            'Error de autenticaciÃ³n',
+            'El servidor no devolviÃ³ el token de sesiÃ³n. Revisa login.php.'
+          );
+          return;
+        }
+
+        const nombreUsuario =
+          resultado.nombre || resultado.usuario || usuario.trim();
+
+        // Normalizar el rol recibido del servidor.
+        const rolUsuario = String(
+          resultado.rol || currentRole
+        ).trim().toLowerCase();
+
+        // Preparar los datos de sesiÃ³n.
+        const datosGuardar: [string, string][] = [
+          ['tokenUsuario', String(resultado.token)],
+          ['nombreUsuario', String(nombreUsuario)],
+          [
+            'matriculaUsuario',
+            String(resultado.matricula || usuario.trim()),
+          ],
+          [
+            'universidadUsuario',
+            String(resultado.universidad || 'TecnolÃ³gico de CancÃºn'),
+          ],
+          ['rolUsuario', rolUsuario],
+        ];
+
+        if (resultado.id !== undefined && resultado.id !== null) {
+          datosGuardar.push([
+            'usuario_id',
+            String(resultado.id),
+          ]);
+        }
+
+        // Guardar la sesiÃ³n.
+        await AsyncStorage.multiSet(datosGuardar);
+
+        // Comprobar que los datos se hayan guardado correctamente.
+        const sesionPrueba = await AsyncStorage.multiGet([
+          'tokenUsuario',
+          'rolUsuario',
+          'usuario_id',
+        ]);
+
+        const tokenGuardado = sesionPrueba[0][1];
+        const rolGuardado = sesionPrueba[1][1];
+        const usuarioIdGuardado = sesionPrueba[2][1];
+
+        console.log('VERIFICACIÃ“N DE SESIÃ“N:', {
+          tokenGuardado: Boolean(tokenGuardado),
+          rolGuardado,
+          usuarioId: usuarioIdGuardado,
+        });
+
+        if (!tokenGuardado || !rolGuardado) {
+          Alert.alert(
+            'Error al guardar sesiÃ³n',
+            'No se pudieron guardar correctamente los datos de acceso.'
+          );
+          return;
+        }
+
+        Alert.alert(
+          'Bienvenido',
+          `Hola, ${nombreUsuario}. Inicio de sesiÃ³n correcto.`,
+          [
+            {
+              text: 'OK',
+              onPress: () => {
+                if (rolGuardado === 'alumno') {
+                  console.log('NAVEGANDO AL PANEL DEL ALUMNO');
+                  router.replace('/alumno');
+                } else {
+                  console.log(
+                    'ROL DIFERENTE DE ALUMNO:',
+                    rolGuardado
+                  );
+
+                  Alert.alert(
+                    'Acceso cafeterÃ­a',
+                    'La pantalla de cafeterÃ­a todavÃ­a estÃ¡ pendiente de integrar.'
+                  );
+                }
+              },
+            },
+          ],
+          { cancelable: false }
+        );
+      } else {
+        Alert.alert(
+          'No se pudo iniciar sesiÃ³n',
+          resultado.message || 'Verifica tus datos.'
+        );
+      }
+    } catch (error) {
+      console.error('Error de inicio de sesiÃ³n:', error);
+
+      Alert.alert(
+        'Error de conexiÃ³n',
+        'No se pudo conectar con el servidor. Verifica que Apache y MySQL estÃ©n iniciados y que tu dispositivo estÃ© conectado a la misma red Wi-Fi.'
+      );
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  // CREAR CUENTA
+  const crearCuenta = () => {
+    Alert.alert(
+      'Crear cuenta',
+      'En el siguiente paso conectaremos tu pantalla de registro.'
+    );
+  };
+
+  return (
+    <LinearGradient
+      colors={['#FFD93D', '#FFC300']}
+      style={styles.background}
+    >
+      <StatusBar style="dark" />
+
+      <SafeAreaView style={styles.safeArea}>
+        <KeyboardAvoidingView
+          style={styles.keyboard}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <ScrollView
+            contentContainerStyle={styles.scroll}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={styles.loginContainer}>
+              {/* LOGOTIPO */}
+              <View style={styles.topContainer}>
+                <View style={styles.logoCircle}>
+                  <Image
+                    source={require('../../assets/images/logo.png')}
+                    style={styles.logo}
+                    resizeMode="contain"
+                  />
+                </View>
+              </View>
+
+              {/* CONTENIDO */}
+              <View style={styles.content}>
+                {/* SELECCIÃ“N DE ROL */}
+                <View style={styles.buttonsContainer}>
+                  <TouchableOpacity
+                    style={[
+                      styles.roleButton,
+                      currentRole === 'cafeteria' && styles.roleActive,
+                    ]}
+                    onPress={() => {
+                      setCurrentRole('cafeteria');
+                      setUsuario('');
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name="storefront"
+                      size={23}
+                      color={
+                        currentRole === 'cafeteria'
+                          ? '#FF6200'
+                          : '#FFFFFF'
+                      }
+                    />
+
+                    <Text
+                      style={[
+                        styles.roleText,
+                        currentRole === 'cafeteria' &&
+                          styles.roleTextActive,
+                      ]}
+                    >
+                      ACCESO CAFETERÃA
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.roleButton,
+                      currentRole === 'alumno' && styles.roleActive,
+                    ]}
+                    onPress={() => {
+                      setCurrentRole('alumno');
+                      setUsuario('');
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name="school"
+                      size={23}
+                      color={
+                        currentRole === 'alumno'
+                          ? '#FF6200'
+                          : '#FFFFFF'
+                      }
+                    />
+
+                    <Text
+                      style={[
+                        styles.roleText,
+                        currentRole === 'alumno' &&
+                          styles.roleTextActive,
+                      ]}
+                    >
+                      ACCESO ALUMNO
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* FORMULARIO */}
+                <View style={styles.loginCard}>
+                  <TextInput
+                    style={styles.input}
+                    placeholder={
+                      currentRole === 'cafeteria'
+                        ? 'Correo electrÃ³nico'
+                        : 'NÃºmero de control'
+                    }
+                    placeholderTextColor="#777"
+                    value={usuario}
+                    onChangeText={setUsuario}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    editable={!cargando}
+                  />
+
+                  <View style={styles.passwordContainer}>
+                    <TextInput
+                      style={styles.passwordInput}
+                      placeholder="ContraseÃ±a"
+                      placeholderTextColor="#777"
+                      value={password}
+                      onChangeText={setPassword}
+                      secureTextEntry={!mostrarPassword}
+                      editable={!cargando}
+                    />
+
+                    <TouchableOpacity
+                      onPress={() =>
+                        setMostrarPassword(!mostrarPassword)
+                      }
+                      disabled={cargando}
+                    >
+                      <Ionicons
+                        name={mostrarPassword ? 'eye-off' : 'eye'}
+                        size={22}
+                        color="#777"
+                      />
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* BOTÃ“N INICIAR SESIÃ“N */}
+                  <TouchableOpacity
+                    style={[
+                      styles.loginButton,
+                      cargando && styles.loginButtonDisabled,
+                    ]}
+                    onPress={iniciarSesion}
+                    activeOpacity={0.85}
+                    disabled={cargando}
+                  >
+                    {cargando ? (
+                      <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                      <Text style={styles.loginButtonText}>
+                        Iniciar SesiÃ³n
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+
+                  {/* REGISTRO */}
+                  <View style={styles.registerContainer}>
+                    <Text style={styles.registerText}>
+                      Â¿No tienes cuenta?
+                    </Text>
+
+                    <TouchableOpacity
+                      onPress={crearCuenta}
+                      disabled={cargando}
+                    >
+                      <Text style={styles.registerLink}>
+                        {' '}Crear cuenta
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* IMAGEN INFERIOR */}
+                <View style={styles.bottomImage}>
+                  <Image
+                    source={require('../../assets/images/estudiantes.png')}
+                    style={styles.studentsImage}
+                    resizeMode="contain"
+                  />
+                </View>
+              </View>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </LinearGradient>
+  );
+}
+
+
+========== ARCHIVO: .\src\services\api.js ==========
+
+export const API_URL = 'http://192.168.3.123/cafeteria/API/';
+
+export async function iniciarSesionAPI(usuario, password, rol) {
+  try {
+    const respuesta = await fetch(`${API_URL}login.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ usuario, password, rol }),
+    });
+
+    const resultado = await respuesta.json();
+
+    if (!respuesta.ok) {
+      throw new Error(resultado.message || 'Error del servidor');
+    }
+
+    return resultado;
+  } catch (error) {
+    console.error('Error al iniciar sesiÃ³n:', error);
+    throw error;
+  }
+}
+
+========== ARCHIVO: C:\xampp\htdocs\cafeteria\API\obtener_pedidos.php ==========
+
+<?php
+header("Content-Type: application/json; charset=UTF-8");
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+require_once("conexion.php");
+require_once("auth.php");
+
+if ($_SERVER["REQUEST_METHOD"] !== "GET") {
+    http_response_code(405);
+    echo json_encode([
+        "success" => false,
+        "message" => "MÃ©todo no permitido."
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+try {
+    // El ID se obtiene de la sesiÃ³n autenticada.
+    $sesion = autenticarSolicitud($conexion, ["alumno"]);
+    $usuario_id = (int)$sesion["usuario_id"];
+
+    $sql = "
+        SELECT
+            p.id AS pedido_id,
+            p.usuario_id,
+            p.estado,
+            p.total,
+            p.fecha,
+            a.nombre AS alumno_nombre,
+            mp.nombre AS metodo_pago,
+            pr.nombre AS producto_nombre,
+            pr.imagen,
+            dp.cantidad,
+            dp.subtotal
+        FROM pedidos p
+        INNER JOIN alumnos a ON p.usuario_id = a.id
+        LEFT JOIN metodos_pago mp ON p.metodo_pago_id = mp.id
+        LEFT JOIN detalle_pedido dp ON p.id = dp.pedido_id
+        LEFT JOIN productos pr ON dp.producto_id = pr.id
+        WHERE p.usuario_id = ?
+        ORDER BY p.fecha DESC, p.id DESC, dp.id ASC
+    ";
+
+    $consulta = $conexion->prepare($sql);
+    $consulta->bind_param("i", $usuario_id);
+    $consulta->execute();
+
+    $resultado = $consulta->get_result();
+    $pedidos = [];
+
+    while ($fila = $resultado->fetch_assoc()) {
+        $pedido_id = $fila["pedido_id"];
+
+        if (!isset($pedidos[$pedido_id])) {
+            $pedidos[$pedido_id] = [
+                "id" => $fila["pedido_id"],
+                "usuario_id" => $fila["usuario_id"],
+                "estado" => $fila["estado"],
+                "total" => $fila["total"],
+                "fecha" => $fila["fecha"],
+                "nombre" => $fila["alumno_nombre"],
+                "metodo_pago" => $fila["metodo_pago"],
+                "productos" => []
+            ];
+        }
+
+        if ($fila["producto_nombre"] !== null) {
+            $pedidos[$pedido_id]["productos"][] = [
+                "nombre" => $fila["producto_nombre"],
+                "imagen" => $fila["imagen"],
+                "cantidad" => $fila["cantidad"],
+                "subtotal" => $fila["subtotal"]
+            ];
+        }
+    }
+
+    $consulta->close();
+
+    echo json_encode(
+        array_values($pedidos),
+        JSON_UNESCAPED_UNICODE
+    );
+
+} catch (Throwable $error) {
+    error_log("Error obtener_pedidos.php: " . $error->getMessage());
+
+    http_response_code(500);
+    echo json_encode([
+        "success" => false,
+        "message" => "No se pudieron consultar los pedidos."
+    ], JSON_UNESCAPED_UNICODE);
+}
+?>
+
+========== ARCHIVO: C:\xampp\htdocs\cafeteria\API\crear_pedido.php ==========
+
+<?php
+header("Content-Type: application/json; charset=UTF-8");
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+require_once("conexion.php");
+require_once("auth.php");
+
+function responderPedido($success, $message, $extra = [], $codigo = 200) {
+    http_response_code($codigo);
+    echo json_encode(array_merge([
+        "success" => $success,
+        "message" => $message
+    ], $extra), JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    responderPedido(false, "MÃ©todo no permitido.", [], 405);
+}
+
+try {
+    // La identidad del alumno viene exclusivamente del token.
+    $sesion = autenticarSolicitud($conexion, ["alumno"]);
+    $usuario_id = (int)$sesion["usuario_id"];
+
+    $data = json_decode(file_get_contents("php://input"), true);
+
+    if (!is_array($data)) {
+        responderPedido(false, "JSON invÃ¡lido.", [], 400);
+    }
+
+    $metodo_pago_id = filter_var(
+        $data["metodo_pago_id"] ?? null,
+        FILTER_VALIDATE_INT
+    );
+
+    if (!$metodo_pago_id || $metodo_pago_id <= 0) {
+        responderPedido(false, "MÃ©todo de pago invÃ¡lido.", [], 400);
+    }
+
+    if (
+        !isset($data["productos"]) ||
+        !is_array($data["productos"]) ||
+        count($data["productos"]) === 0
+    ) {
+        responderPedido(false, "El carrito estÃ¡ vacÃ­o.", [], 400);
+    }
+
+    if (count($data["productos"]) > 50) {
+        responderPedido(false, "Demasiados productos.", [], 400);
+    }
+
+    // Unificar productos repetidos y validar cantidades.
+    $productosSolicitados = [];
+
+    foreach ($data["productos"] as $producto) {
+        if (!is_array($producto)) {
+            responderPedido(false, "Producto invÃ¡lido.", [], 400);
+        }
+
+        $producto_id = filter_var(
+            $producto["id"] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        $cantidad = filter_var(
+            $producto["cantidad"] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        if (
+            !$producto_id || $producto_id <= 0 ||
+            !$cantidad || $cantidad <= 0 || $cantidad > 99
+        ) {
+            responderPedido(false, "Producto o cantidad invÃ¡lidos.", [], 400);
+        }
+
+        if (!isset($productosSolicitados[$producto_id])) {
+            $productosSolicitados[$producto_id] = 0;
+        }
+
+        $productosSolicitados[$producto_id] += $cantidad;
+
+        if ($productosSolicitados[$producto_id] > 99) {
+            responderPedido(false, "Cantidad mÃ¡xima excedida.", [], 400);
+        }
+    }
+
+    $conexion->begin_transaction();
+
+    // Verificar que el alumno de la sesiÃ³n exista.
+    $stmtAlumno = $conexion->prepare(
+        "SELECT id FROM alumnos WHERE id = ?"
+    );
+    $stmtAlumno->bind_param("i", $usuario_id);
+    $stmtAlumno->execute();
+
+    if ($stmtAlumno->get_result()->num_rows === 0) {
+        throw new Exception("El alumno de la sesiÃ³n no existe.");
+    }
+    $stmtAlumno->close();
+
+    // Verificar mÃ©todo de pago.
+    $stmtMetodo = $conexion->prepare(
+        "SELECT id FROM metodos_pago WHERE id = ?"
+    );
+    $stmtMetodo->bind_param("i", $metodo_pago_id);
+    $stmtMetodo->execute();
+
+    if ($stmtMetodo->get_result()->num_rows === 0) {
+        throw new Exception("El mÃ©todo de pago no existe.");
+    }
+    $stmtMetodo->close();
+
+    // Bloquear productos durante la creaciÃ³n del pedido.
+    $stmtProducto = $conexion->prepare(
+        "SELECT id, precio, usuario_id, disponible
+         FROM productos
+         WHERE id = ?
+         FOR UPDATE"
+    );
+
+    $productosValidos = [];
+    $cafeteria_id = null;
+    $totalCentavos = 0;
+
+    foreach ($productosSolicitados as $producto_id => $cantidad) {
+        $stmtProducto->bind_param("i", $producto_id);
+        $stmtProducto->execute();
+
+        $productoBD = $stmtProducto->get_result()->fetch_assoc();
+
+        if (!$productoBD) {
+            throw new Exception("Uno de los productos ya no existe.");
+        }
+
+        if ((int)$productoBD["disponible"] !== 1) {
+            throw new Exception("Uno de los productos no estÃ¡ disponible.");
+        }
+
+        $propietario = (int)$productoBD["usuario_id"];
+
+        if ($propietario <= 0) {
+            throw new Exception("Un producto no tiene cafeterÃ­a asignada.");
+        }
+
+        if ($cafeteria_id === null) {
+            $cafeteria_id = $propietario;
+        } elseif ($cafeteria_id !== $propietario) {
+            throw new Exception(
+                "No puedes combinar productos de diferentes cafeterÃ­as."
+            );
+        }
+
+        $precioCentavos = (int)round((float)$productoBD["precio"] * 100);
+
+        if ($precioCentavos <= 0) {
+            throw new Exception("El precio de un producto es invÃ¡lido.");
+        }
+
+        $subtotalCentavos = $precioCentavos * $cantidad;
+        $totalCentavos += $subtotalCentavos;
+
+        $productosValidos[] = [
+            "id" => (int)$producto_id,
+            "cantidad" => (int)$cantidad,
+            "subtotal" => number_format($subtotalCentavos / 100, 2, ".", "")
+        ];
+    }
+
+    $stmtProducto->close();
+
+    if ($cafeteria_id === null) {
+        throw new Exception("No se pudo identificar la cafeterÃ­a.");
+    }
+
+    $total = number_format($totalCentavos / 100, 2, ".", "");
+
+    // El pedido queda visible para la cafeterÃ­a desde su creaciÃ³n.
+    $stmtPedido = $conexion->prepare(
+        "INSERT INTO pedidos
+            (usuario_id, cafeteria_id, total, estado, metodo_pago_id)
+         VALUES (?, ?, ?, 'pendiente', ?)"
+    );
+
+    $stmtPedido->bind_param(
+        "iisi",
+        $usuario_id,
+        $cafeteria_id,
+        $total,
+        $metodo_pago_id
+    );
+
+    $stmtPedido->execute();
+    $pedido_id = $conexion->insert_id;
+    $stmtPedido->close();
+
+    $stmtDetalle = $conexion->prepare(
+        "INSERT INTO detalle_pedido
+            (pedido_id, producto_id, cantidad, subtotal)
+         VALUES (?, ?, ?, ?)"
+    );
+
+    foreach ($productosValidos as $producto) {
+        $producto_id = $producto["id"];
+        $cantidad = $producto["cantidad"];
+        $subtotal = $producto["subtotal"];
+
+        $stmtDetalle->bind_param(
+            "iiis",
+            $pedido_id,
+            $producto_id,
+            $cantidad,
+            $subtotal
+        );
+
+        $stmtDetalle->execute();
+    }
+
+    $stmtDetalle->close();
+
+    $conexion->commit();
+
+    responderPedido(true, "Pedido realizado correctamente.", [
+        "pedido_id" => $pedido_id,
+        "cafeteria_id" => $cafeteria_id,
+        "total" => $total,
+        "estado" => "pendiente"
+    ]);
+
+} catch (Throwable $error) {
+    try {
+        $conexion->rollback();
+    } catch (Throwable $rollbackError) {
+        error_log($rollbackError->getMessage());
+    }
+
+    error_log("Error crear_pedido.php: " . $error->getMessage());
+
+    responderPedido(
+        false,
+        "No se pudo crear el pedido. Verifica los productos e intÃ©ntalo nuevamente.",
+        [],
+        400
+    );
+}
+?>
