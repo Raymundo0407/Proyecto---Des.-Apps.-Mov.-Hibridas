@@ -1,7 +1,15 @@
-
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
     RewriteCond %{REQUEST_METHOD} ^OPTIONS$
     RewriteRule ^ cors.php [END]
+</IfModule>
+
+<IfModule mod_headers.c>
+    <Files "config.json">
+        Header always set Access-Control-Allow-Origin "https://comforting-kulfi-28f5eb.netlify.app"
+        Header always set Access-Control-Allow-Methods "GET, OPTIONS"
+        Header always set Access-Control-Allow-Headers "Content-Type, Accept"
+        Header always set Vary "Origin"
+    </Files>
 </IfModule>
