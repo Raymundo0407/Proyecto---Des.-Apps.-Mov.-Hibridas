@@ -1,3 +1,4 @@
+
 <?php
 
 $origenesPermitidos = [
@@ -5,7 +6,8 @@ $origenesPermitidos = [
     "http://localhost:19006",
     "http://localhost:8082",
     "http://127.0.0.1:8081",
-    "http://127.0.0.1:19006"
+    "http://127.0.0.1:19006",
+    "https://comforting-kulfi-28f5eb.netlify.app"
 ];
 
 $origen = $_SERVER["HTTP_ORIGIN"] ?? "";
@@ -24,4 +26,3 @@ if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
     http_response_code(204);
     exit;
 }
-
