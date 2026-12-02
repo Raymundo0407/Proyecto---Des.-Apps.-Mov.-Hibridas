@@ -1,3 +1,4 @@
+
 <?php
 
 ob_start();
@@ -104,7 +105,20 @@ $numeroActivacion = trim($data["numeroActivacion"] ?? "");
 $passwordOriginal = $data["password"];
 
 // ==========================================
-// 6. VALIDAR CAMPOS OBLIGATORIOS
+// 6. BLOQUEAR REGISTRO DE CAFETERÍAS
+// ==========================================
+
+if ($rol === "cafeteria") {
+
+    responderRegistro(
+        false,
+        "El registro de cafeterías está deshabilitado temporalmente para el fin de una buena exposicion. Contacta al administrador.",
+        403
+    );
+}
+
+// ==========================================
+// 7. VALIDAR CAMPOS OBLIGATORIOS
 // ==========================================
 
 if (
@@ -123,7 +137,7 @@ if (
 }
 
 // ==========================================
-// 7. VALIDAR CONTRASEÑA
+// 8. VALIDAR CONTRASEÑA
 // ==========================================
 
 if (strlen($passwordOriginal) < 6) {
@@ -145,7 +159,7 @@ if (strlen($passwordOriginal) > 4096) {
 }
 
 // ==========================================
-// 8. VALIDAR DATOS DEL ALUMNO
+// 9. VALIDAR DATOS DEL ALUMNO
 // ==========================================
 
 if ($rol === "alumno") {
@@ -161,7 +175,7 @@ if ($rol === "alumno") {
 }
 
 // ==========================================
-// 9. VALIDAR DATOS DE CAFETERÍA
+// 10. VALIDAR DATOS DE CAFETERÍA
 // ==========================================
 
 if ($rol === "cafeteria") {
@@ -186,7 +200,7 @@ if ($rol === "cafeteria") {
 }
 
 // ==========================================
-// 10. CONEXIÓN A BASE DE DATOS
+// 11. CONEXIÓN A BASE DE DATOS
 // ==========================================
 
 try {
@@ -203,7 +217,7 @@ try {
     }
 
     // ==========================================
-    // 11. GENERAR HASH DE CONTRASEÑA
+    // 12. GENERAR HASH DE CONTRASEÑA
     // ==========================================
 
     $passwordHash = password_hash(
@@ -218,7 +232,7 @@ try {
     }
 
     // ==========================================
-    // 12. REGISTRAR ALUMNO
+    // 13. REGISTRAR ALUMNO
     // ==========================================
 
     if ($rol === "alumno") {
@@ -254,7 +268,7 @@ try {
     }
 
     // ==========================================
-    // 13. REGISTRAR CAFETERÍA
+    // 14. REGISTRAR CAFETERÍA
     // ==========================================
 
     $sql = "
