@@ -6,7 +6,7 @@ $origenesPermitidos = [
     "http://localhost:8082",
     "http://127.0.0.1:8081",
     "http://127.0.0.1:19006",
-    "https://comforting-kulfi-28f5eb.netlify.app"
+    "https://hambrea2.netlify.app"
 ];
 
 $origen = $_SERVER["HTTP_ORIGIN"] ?? "";
